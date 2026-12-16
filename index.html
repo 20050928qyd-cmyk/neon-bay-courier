@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>霓虹湾快送 Neon Bay Courier</title>
+<link rel="stylesheet" href="src/style.css">
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="game" role="img" aria-label="Neon Bay Courier game canvas"></canvas>
+
+  <div id="hud">
+    <div id="topbar">
+      <div class="brand" data-i18n="brand">🛵 霓虹湾快送</div>
+      <div class="stats">
+        <span id="shift">⏱ 4:00</span>
+        <span id="coins">🪙 0</span>
+        <span id="done">✅ 0 单</span>
+        <span id="rep">⭐ 0 新手骑手</span>
+        <span id="mode">🚶 步行</span>
+        <button id="btn-lang" type="button" title="Language">EN</button>
+        <button id="btn-sound" type="button" title="Sound on/off (M)">🔊</button>
+        <button id="btn-help" type="button" title="Tutorial">❓</button>
+        <button id="btn-pause" type="button" title="Pause (P)">⏸</button>
+        <button id="btn-settings" type="button" title="Settings">⚙️</button>
+      </div>
+    </div>
+
+    <div id="event-banner" class="hidden"></div>
+
+    <div id="order-card">
+      <div id="order-title">📋 新订单</div>
+      <div id="order-body">加载中…</div>
+      <div id="timer-wrap"><div id="timer-bar"></div></div>
+      <div id="order-meta"></div>
+    </div>
+
+    <div id="side-card" class="hidden">
+      <div id="side-title"></div>
+      <div id="side-body"></div>
+    </div>
+
+    <canvas id="minimap" width="168" height="112"></canvas>
+    <div id="toast" class="hidden" role="status" aria-live="polite"></div>
+    <div id="tutorial" class="hidden">
+      <div id="tut-title">🎓 新手引导</div>
+      <div id="tut-text"></div>
+      <div id="tut-row"><span id="tut-progress"></span><button id="tut-skip" type="button">跳过引导 ✕</button></div>
+    </div>
+    <div id="help" data-i18n="help">WASD / 方向键 / 按住鼠标移动 · E 接单/取货/送达 · F 骑行切换 · 空格刹车 · P 暂停/商店</div>
+  </div>
+
+  <div id="touch-ui">
+    <div id="joystick"><div id="stick"></div></div>
+    <div id="touch-buttons">
+      <button id="btn-ride" type="button">🛵 骑行</button>
+      <button id="btn-action" type="button">E 接单</button>
+    </div>
+  </div>
+
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <h1 data-i18n="title">🛵 霓虹湾快送</h1>
+      <p class="sub" data-i18n="subtitle">Neon Bay Courier · 奶蛙小队原创游戏</p>
+      <p data-i18n="intro">在霓虹海滨小镇当奶蛙骑手：一局 4 分钟，接单 → 取货 → 躲开车流与封路 → 限时送达，赚金币升级装备，冲击 S 评级！</p>
+      <ul>
+        <li data-i18n="how1">⌨️ WASD / 方向键移动，或按住鼠标朝指针驾驶；E 交互，F 步行/骑行切换</li>
+        <li data-i18n="how2">📱 手机可用左下虚拟摇杆 + 右下按钮</li>
+        <li data-i18n="how3">🚧 小心封路施工、暴雨路滑；双倍报酬时段别错过</li>
+        <li data-i18n="how4">💥 撞车扣时间并损伤货物，易碎品尤其怕撞；金币可在暂停/结算时买升级</li>
+        <li data-i18n="how5">💜 靠近头顶有 ! 的镇民按 E 接支线委托（找猫/送情书/取物/护送），涨声望解锁高报酬远单</li>
+      </ul>
+      <p id="best-line" class="best"></p>
+      <div id="records-start" class="records"></div>
+      <div class="btn-row">
+        <button id="btn-start" class="primary" type="button" data-i18n="start">开始送货 ▶</button>
+        <button id="btn-lang-start" class="ghost" type="button">English</button>
+        <button id="btn-settings-start" class="ghost" type="button" data-i18n="settings">⚙️ 设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="panel">
+      <h1 data-i18n="paused">⏸ 已暂停</h1>
+      <p class="sub" data-i18n="shopHint">用金币升级装备，下一单立刻生效</p>
+      <div class="shop" id="shop-pause"></div>
+      <div class="btn-row">
+        <button id="btn-resume" class="primary" type="button" data-i18n="resume">继续送货 ▶</button>
+        <button id="btn-quit" class="ghost" type="button" data-i18n="quit">结束本局</button>
+        <button id="btn-settings-pause" class="ghost" type="button" data-i18n="settings">⚙️ 设置</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="end-overlay" class="overlay hidden">
+    <div class="panel">
+      <h1 data-i18n="shiftEnd">🏁 班次结束</h1>
+      <div id="rating">S</div>
+      <div id="end-stats"></div>
+      <div id="records-end" class="records"></div>
+      <p class="sub" data-i18n="shopHint">用金币升级装备，下一单立刻生效</p>
+      <div class="shop" id="shop-end"></div>
+      <div class="btn-row">
+        <button id="btn-again" class="primary" type="button" data-i18n="again">再来一局 ↻</button>
+        <button id="btn-menu" class="ghost" type="button" data-i18n="menu">回主菜单</button>
+      </div>
+    </div>
+  </div>
+  <div id="settings-overlay" class="overlay hidden">
+    <div class="panel settings-panel" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <h1 id="settings-title" data-i18n="settingsTitle">⚙️ 设置</h1>
+      <div class="set-row">
+        <label for="set-volume" data-i18n="setVolume">🔊 音量</label>
+        <input id="set-volume" type="range" min="0" max="100" step="1" value="90">
+        <span id="set-volume-val">90%</span>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setMute">🔇 静音</span>
+        <button id="set-mute" class="toggle" type="button" aria-pressed="false">关</button>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setParticles">✨ 粒子特效</span>
+        <button id="set-particles" class="toggle" type="button" aria-pressed="true">开</button>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setSpeedLines">💨 速度线</span>
+        <button id="set-speedlines" class="toggle" type="button" aria-pressed="true">开</button>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setShake">📳 屏幕震动</span>
+        <button id="set-shake" class="toggle" type="button" aria-pressed="true">开</button>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setGuide">🧭 方向箭头指引</span>
+        <button id="set-guide" class="toggle" type="button" aria-pressed="true">开</button>
+      </div>
+      <div class="set-row">
+        <span data-i18n="setLanguage">🌐 语言 / Language</span>
+        <span class="seg">
+          <button id="set-lang-zh" class="toggle" type="button" aria-pressed="true">中文</button>
+          <button id="set-lang-en" class="toggle" type="button" aria-pressed="false">English</button>
+        </span>
+      </div>
+      <p class="set-help" data-i18n="setHelp">操作：WASD/方向键/按住鼠标移动 · E 交互 · F 骑行切换 · 空格刹车 · P 暂停 · M 静音 · 手机用虚拟摇杆</p>
+      <div class="btn-row">
+        <button id="btn-settings-tutorial" class="ghost" type="button" data-i18n="setTutorial">🎓 重看新手引导</button>
+        <button id="btn-settings-close" class="primary" type="button" data-i18n="setClose">完成</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script src="src/game.js"></script>
+</body>
+</html>
