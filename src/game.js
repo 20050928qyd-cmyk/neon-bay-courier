@@ -216,7 +216,7 @@ const I18N = {
     intro:'在霓虹海滨小镇当奶蛙骑手：一局 4 分钟，接单 → 取货 → 躲开车流与封路 → 限时送达，赚金币升级装备，冲击 S 评级！',
     how1:'⌨️ WASD / 方向键移动，或按住鼠标朝指针驾驶；E 交互，F 步行/骑行切换',
     how2:'📱 手机可用左下虚拟摇杆 + 右下按钮',
-    how3:'🚧 小心封路施工、暴雨路滑；双倍报酬时段别错过，夜市快闪期间全城送达报酬×1.5；海风顺风时借风加速；霓虹灯塔亮起时骑进光环可加时修货',
+    how3:'🚧 小心封路施工、暴雨路滑；双倍报酬时段别错过，夜市快闪期间全城送达报酬×1.5；海风顺风时借风加速；霓虹灯塔亮起时骑进光环可加时修货；花车巡游时骑进巡游区可借欢呼加速',
     how4:'💥 撞车扣时间并损伤货物；高速急转弯也会晃坏活鱼/蛋糕等货物，先刹车再过弯！金币可在暂停/结算时买升级',
     how5:'💜 靠近头顶有 ! 的镇民按 E 接支线委托（找猫/送情书/取物/护送），涨声望解锁高报酬远单',
     start:'开始送货 ▶', paused:'⏸ 已暂停', shopHint:'用金币升级装备，下一单立刻生效',
@@ -242,6 +242,8 @@ const I18N = {
     evBeacon:'🗼 霓虹灯塔亮起！骑进光环，+6 秒班次时间并修复货物！',
     beaconHud:'🗼 霓虹灯塔光环未领取（骑进去 +6 秒）',
     beaconClaimed:'🗼 灯塔充能！班次时间 +6 秒，货物完好修复',
+    evParade:'🎉 花车巡游经过！骑进巡游区，观众欢呼让你加速 +18%！',
+    paradeHud:'🎉 花车巡游区内加速 +18%（观众欢呼中）',
     evEnd:'事件结束，小镇恢复平静',
     best:(c,n)=>`🏆 历史最佳：${c} 金币 · ${n} 单`,
     endStats:(c,n,f,r)=>`本局收入 <b>${c}</b> 金币<br>完成 <b>${n}</b> 单 · 超时 <b>${f}</b> 单<br>评级 <b>${r}</b>`,
@@ -284,7 +286,7 @@ const I18N = {
     intro:'Ride for the neon seaside town: 4 minutes per shift. Accept orders, pick up cargo, dodge traffic and road closures, deliver on time, earn coins, upgrade your gear and chase an S rating!',
     how1:'⌨️ WASD / Arrow keys, or hold the mouse to drive toward the pointer; E to interact, F to walk/ride',
     how2:'📱 On phones, use the virtual joystick and buttons',
-    how3:'🚧 Watch for road closures and slippery rain; do not miss Double Pay time or Night Market Rush (pay x1.5); ride the Tailwind Gust for extra speed; ride into the Neon Beacon ring to gain time and repair cargo',
+    how3:'🚧 Watch for road closures and slippery rain; do not miss Double Pay time or Night Market Rush (pay x1.5); ride the Tailwind Gust for extra speed; ride into the Neon Beacon ring to gain time and repair cargo; ride into the Festival Parade zone for a cheering speed boost',
     how4:'💥 Crashes cost time and damage cargo; fast sharp turns also jolt fish, cakes and other cargo — brake before corners! Spend coins on upgrades when paused or at shift end',
     how5:'💜 Press E near townsfolk with a ! overhead for side quests (lost cat / love letter / fetch / escort); reputation unlocks premium long-distance orders',
     start:'Start Delivering ▶', paused:'⏸ Paused', shopHint:'Spend coins on upgrades — they apply from your next order',
@@ -310,6 +312,8 @@ const I18N = {
     evBeacon:'🗼 Neon Beacon lit! Ride into the ring for +6s shift time and cargo repair!',
     beaconHud:'🗼 Neon Beacon ring unclaimed (ride in for +6s)',
     beaconClaimed:'🗼 Beacon charged! +6s shift time, cargo repaired',
+    evParade:'🎉 Festival Parade passing through! Ride into the parade zone — crowd cheers give +18% speed!',
+    paradeHud:'🎉 In the parade zone: +18% speed (crowd cheering!)',
     evEnd:'Event over — the town calms down',
     best:(c,n)=>`🏆 Best shift: ${c} coins · ${n} deliveries`,
     endStats:(c,n,f,r)=>`Earned <b>${c}</b> coins this shift<br>Completed <b>${n}</b> · Timed out <b>${f}</b><br>Rating <b>${r}</b>`,
@@ -1012,12 +1016,14 @@ function updateHUD() {
   const mkt = !!(game.event && game.event.kind === 'market');
   const wnd = !!(game.event && game.event.kind === 'wind');
   const bcn = !!(game.event && game.event.kind === 'beacon' && !game.event.claimed);
+  const prd = !!(game.event && game.event.kind === 'parade');
   setHTML('order-meta',
     `${t().reward(o.reward, dbl, mkt)} · ${cargoNote(o.cargo)}<br>${genOrderNote(o)}` +
     (game.phase !== 'offer' ? `<br>${t().left(Math.ceil(game.timeLeft), Math.round(game.integrity))}` +
       (tg ? t().distTo(Math.round(dist(player, tg))) : '') : `<br>${t().limit(o.limit)}`) +
     (wnd ? `<br><b>${t().windHud(game.event.arrow)}</b>` : '') +
-    (bcn ? `<br><b>${t().beaconHud}</b>` : ''));
+    (bcn ? `<br><b>${t().beaconHud}</b>` : '') +
+    (prd ? `<br><b>${t().paradeHud}</b>` : ''));
   // side quest card + contextual action label
   const card = $('side-card');
   if (game.side) {
@@ -1114,7 +1120,7 @@ function banner(msg) {
 }
 // ---------- dynamic events ----------
 function triggerEvent(kind) {
-  const kinds = ['closure', 'double', 'rain', 'market', 'wind', 'beacon'];
+  const kinds = ['closure', 'double', 'rain', 'market', 'wind', 'beacon', 'parade'];
   kind = kind || kinds[game.eventKindIdx++ % kinds.length];
   if (kind === 'closure') {
     const vertical = Math.random() < 0.5;
@@ -1139,6 +1145,9 @@ function triggerEvent(kind) {
   } else if (kind === 'beacon') {
     game.event = { kind: 'beacon', left: 36, x: pick(V_ROADS), y: pick(H_ROADS), claimed: false };
     banner(t().evBeacon);
+  } else if (kind === 'parade') {
+    game.event = { kind: 'parade', left: 36, x: pick(V_ROADS), y: pick(H_ROADS), visited: false };
+    banner(t().evParade);
   } else if (kind === 'rain') {
     game.event = { kind: 'rain', left: 32 };
     banner(t().evRain);
@@ -1164,6 +1173,12 @@ function updateEvents(dt) {
       sfx.deliver();
       checkAchievements({ beacon: true });
       banner(t().beaconClaimed); // after achievement banner so the +6s reward stays visible
+      updateHUD();
+    } else if (game.event.kind === 'parade' && !game.event.visited && game.started && inParadeZone()) {
+      game.event.visited = true;
+      addFloater(player.x, player.y - 14, '🎉 +18%', '#ff5da2');
+      burst(player.x, player.y, '#ff5da2', 22);
+      checkAchievements({ parade: true });
       updateHUD();
     }
   } else {
@@ -1194,6 +1209,9 @@ function windFactorFor(ix, iy) {
   if (!m) return 1;
   const dot = (ix / m) * game.event.dx + (iy / m) * game.event.dy;
   return 1 + 0.22 * dot;
+}
+function inParadeZone() {
+  return !!(game.event && game.event.kind === 'parade' && dist(player, game.event) <= 120);
 }
 // ---------- first-run tutorial ----------
 /* Short guided sequence on the very first shift (move -> accept -> pick up
@@ -1255,7 +1273,8 @@ const ACHIEVEMENTS = [
   { id:'rep25',   icon:'🏅', zh:'声名远扬',   en:'Renowned',         test:(g,c)=>g.reputation>=REP_LEVELS[2] },
   { id:'market',  icon:'🏮', zh:'夜市达人',   en:'Night Market Star', test:(g,c)=>!!c.market },
   { id:'wind',    icon:'🪁', zh:'御风骑手',   en:'Wind Rider',       test:(g,c)=>!!c.wind },
-  { id:'beacon',  icon:'🗼', zh:'灯塔守望',   en:'Beacon Keeper',    test:(g,c)=>!!c.beacon }
+  { id:'beacon',  icon:'🗼', zh:'灯塔守望',   en:'Beacon Keeper',    test:(g,c)=>!!c.beacon },
+  { id:'parade',  icon:'🎉', zh:'巡游明星',   en:'Parade Star',      test:(g,c)=>!!c.parade }
 ];
 const achName = a => lang==='en' ? a.en : a.zh;
 function loadAchievements() {
@@ -1541,7 +1560,7 @@ function update(dt) {
   const mag = Math.hypot(ix, iy);
   const braking = keys[' '];
   const raining = game.event && game.event.kind === 'rain';
-  const speedMul = (1 + 0.12 * game.upgrades.speed) * (raining ? 0.92 : 1) * windFactorFor(ix, iy);
+  const speedMul = (1 + 0.12 * game.upgrades.speed) * (raining ? 0.92 : 1) * windFactorFor(ix, iy) * (inParadeZone() ? 1.18 : 1);
   const maxSpeed = (player.riding ? 355 : 175) * speedMul * (braking ? (raining ? 0.55 : 0.35) : 1);
   if (mag > 0.12) {
     const s = Math.min(mag, 1);
@@ -1956,6 +1975,27 @@ function draw() {
     ctx.fillText('🗼', bx, by - 22 + Math.sin(game.t * 4) * 4);
     ctx.restore();
   }
+  // festival parade zone
+  if (game.event && game.event.kind === 'parade' && inView(game.event.x, game.event.y, 340)) {
+    const px = game.event.x, py = game.event.y;
+    const pr = 120;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,93,162,.16)';
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,93,162,.35)'; ctx.lineWidth = 9;
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.stroke();
+    ctx.strokeStyle = '#ff5da2'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(px, py, pr, 0, 7); ctx.stroke();
+    for (let i = 0; i < 12; i++) {
+      const pa = i * Math.PI / 6 + game.t * 1.2;
+      const dx = px + Math.cos(pa) * pr, dy = py + Math.sin(pa) * pr;
+      ctx.fillStyle = NEON[i % NEON.length];
+      ctx.beginPath(); ctx.arc(dx, dy, 5, 0, 7); ctx.fill();
+    }
+    ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('🎉', px, py - 24 + Math.sin(game.t * 4) * 5);
+    ctx.restore();
+  }
   // navigation guide line (upgrade lv2)
   if (tg && game.started && game.upgrades.nav >= 2) {
     ctx.strokeStyle = 'rgba(46,230,168,.75)'; ctx.lineWidth = 4; ctx.setLineDash([14, 12]);
@@ -2243,6 +2283,11 @@ function drawMinimap() {
     mctx.beginPath(); mctx.arc(game.event.x * sx, game.event.y * sy, 5.2, 0, 7); mctx.fill();
     mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'left';
     mctx.fillText('🗼', 5, 14);
+  } else if (game.event && game.event.kind === 'parade') {
+    mctx.fillStyle = '#ff5da2';
+    mctx.beginPath(); mctx.arc(game.event.x * sx, game.event.y * sy, 5.2, 0, 7); mctx.fill();
+    mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'left';
+    mctx.fillText('🎉', 5, 14);
   }
   mctx.fillStyle = '#ff5da2'; mctx.strokeStyle = '#fff'; mctx.lineWidth = 1.6;
   mctx.beginPath(); mctx.arc(player.x * sx, player.y * sy, 4.6, 0, 7); mctx.fill(); mctx.stroke();
@@ -2266,4 +2311,4 @@ requestAnimationFrame(frame);
 window.__game = { game, player, interact, toggleRide, newOrder, LOCATIONS, startGame, endShift, setPaused, triggerEvent, buyUpgrade, setLang, ratingFor, closureRect, UPGRADES, getLang: () => lang,
   NPCS, TEXT, REP_LEVELS, dayPhaseAt, burst, addFloater, particles, floaters,
   ensureAudio, setMuted, toggleMute, isMuted: () => muted, music, musicTick, updateAudioLayers,
-  startTutorial, finishTutorial, updateTutorial, tutorialSeen, ACHIEVEMENTS, checkAchievements, loadLeaderboard, recordShift, renderRecords, getAchievements:()=>achievements, repLevel, repTitle, addRep, makeQuest, refreshQuests, acceptSide, completeSide, sideTarget, nearNpc, npcPos, genOrderNote, genQuestText, genGreeting, genThanks, checkSharpTurn, CARGO, update, draw, cars, carXY, updateCars, pedestrians, pedXY, updatePedestrians, drawPedestrians, V_ROADS, H_ROADS, ROAD_W, WORLD, buildings, keys, updateHUD, settings, setSetting, applySettings, renderSettings, openSettings, closeSettings, isSettingsOpen: () => settingsOpen, perf, updatePerf, particleBudget, BALANCE, renderTownLayer, getTownLayer: () => townLayer, guideArrowState, drawGuideArrow, target, windFactorFor };
+  startTutorial, finishTutorial, updateTutorial, tutorialSeen, ACHIEVEMENTS, checkAchievements, loadLeaderboard, recordShift, renderRecords, getAchievements:()=>achievements, repLevel, repTitle, addRep, makeQuest, refreshQuests, acceptSide, completeSide, sideTarget, nearNpc, npcPos, genOrderNote, genQuestText, genGreeting, genThanks, checkSharpTurn, CARGO, update, draw, cars, carXY, updateCars, pedestrians, pedXY, updatePedestrians, drawPedestrians, V_ROADS, H_ROADS, ROAD_W, WORLD, buildings, keys, updateHUD, settings, setSetting, applySettings, renderSettings, openSettings, closeSettings, isSettingsOpen: () => settingsOpen, perf, updatePerf, particleBudget, BALANCE, renderTownLayer, getTownLayer: () => townLayer, guideArrowState, drawGuideArrow, target, windFactorFor, inParadeZone };
